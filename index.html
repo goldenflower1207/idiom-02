@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>成語大冒險 - 國小四年級互動學習</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts 適合兒童閱讀的圓體字型 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+    <!-- 引入 Canvas Confetti 慶祝彩帶效果 -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+            background-color: #FEF9E7;
+            background-image: radial-gradient(#FDEBD0 2px, transparent 2px);
+            background-size: 24px 24px;
+            user-select: none;
+        }
+        .card-shadow {
+            box-shadow: 0 10px 25px -5px rgba(245, 158, 11, 0.15), 0 8px 10px -6px rgba(245, 158, 11, 0.1);
+        }
+        .btn-bounce {
+            transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
+        }
+        .btn-bounce:active {
+            transform: scale(0.95);
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .floating {
+            animation: float 3s ease-in-out infinite;
+        }
+        /* 列印獎狀樣式優化 */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #certificate-container, #certificate-container * {
+                visibility: visible;
+            }
+            #certificate-container {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between text-slate-800">
+
+    <!-- 頂部導覽列 -->
+    <header class="w-full bg-amber-400 text-amber-950 shadow-md py-3 px-4 sticky top-0 z-40">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-2 cursor-pointer" onclick="goHome()">
+                <span class="text-3xl">🦉</span>
+                <h1 class="text-xl sm:text-2xl font-black tracking-wider">成語大冒險</h1>
+                <span class="hidden sm:inline-block bg-amber-200 text-amber-900 text-xs font-bold px-2 py-1 rounded-full">四年級挑戰版</span>
+            </div>
+            <div class="flex items-center space-x-3 sm:space-x-6 font-bold">
+                <div class="bg-white/80 px-3 py-1.5 rounded-full flex items-center space-x-1 shadow-sm">
+                    <span>⭐ 總分：</span>
+                    <span id="header-score" class="text-amber-600 text-lg">0</span>
+                </div>
+                <button onclick="showIdiomDictionary()" class="bg-amber-600 hover:bg-amber-700 text-white text-sm px-3 py-1.5 rounded-full shadow transition flex items-center space-x-1">
+                    <span>📖</span>
+                    <span class="hidden sm:inline">成語寶典</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要內容區 -->
+    <main class="w-full max-w-4xl mx-auto flex-grow p-4 sm:p-6 flex flex-col justify-center">
+
+        <!-- 1. 首頁 / 關卡選擇畫面 -->
+        <section id="home-screen" class="space-y-6">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 card-shadow border-4 border-amber-200 text-center relative overflow-hidden">
+                <div class="text-5xl sm:text-6xl mb-3 floating">🏰</div>
+                <h2 class="text-2xl sm:text-3xl font-black text-amber-800 mb-2">歡迎來到成語魔法王國！</h2>
+                <p class="text-slate-600 text-base sm:text-lg max-w-xl mx-auto mb-6">
+                    這裡共有 <span class="font-bold text-amber-600">7 大關卡</span>、<span class="font-bold text-amber-600">70 個精選成語</span>。請根據句子的意思選出最適合的成語。全部通關就能獲得專屬的榮譽獎狀喔！
+                </p>
+
+                <!-- 學生姓名輸入框 -->
+                <div class="max-w-md mx-auto bg-amber-50 p-4 rounded-2xl border-2 border-amber-200 mb-4">
+                    <label for="student-name" class="block text-sm font-bold text-amber-900 mb-1">✏️ 請先輸入你的名字（將印在獎狀上）：</label>
+                    <input type="text" id="student-name" placeholder="例如：四年甲班 王小明" maxlength="15"
+                        class="w-full text-center text-lg font-bold px-4 py-2 rounded-xl border-2 border-amber-300 focus:outline-none focus:border-amber-500 bg-white text-slate-800">
+                </div>
+
+                <!-- 總進度條 -->
+                <div class="max-w-md mx-auto">
+                    <div class="flex justify-between text-xs font-bold text-slate-500 mb-1">
+                        <span>冒險總進度</span>
+                        <span id="total-progress-text">0 / 7 關</span>
+                    </div>
+                    <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
+                        <div id="total-progress-bar" class="bg-emerald-500 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 關卡地圖網格 -->
+            <div id="levels-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- 由 JS 動態生成 7 個關卡卡片 -->
+            </div>
+
+            <!-- 領取獎狀按鈕 (通關後解鎖或隨時查看進度) -->
+            <div class="text-center pt-2">
+                <button id="claim-cert-btn" onclick="openCertificate()" class="hidden btn-bounce bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black text-xl px-8 py-4 rounded-full shadow-lg border-b-4 border-orange-700 inline-flex items-center space-x-2">
+                    <span>🏆</span>
+                    <span>恭喜全數通關！領取榮譽獎狀</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 2. 遊戲答題畫面 -->
+        <section id="quiz-screen" class="hidden space-y-6">
+            <!-- 關卡頂部資訊 -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border-2 border-amber-200 flex flex-wrap justify-between items-center gap-2">
+                <button onclick="goHome()" class="text-slate-500 hover:text-amber-700 font-bold flex items-center space-x-1 px-3 py-1 rounded-lg hover:bg-amber-50 transition">
+                    <span>⬅️</span>
+                    <span>返回地圖</span>
+                </button>
+                <div class="text-center">
+                    <span id="quiz-level-badge" class="bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full">第 1 關</span>
+                    <h3 id="quiz-level-title" class="font-black text-lg text-slate-800 mt-0.5">關卡名稱</h3>
+                </div>
+                <div class="text-sm font-bold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl">
+                    題目：<span id="quiz-progress" class="text-amber-600">1 / 10</span>
+                </div>
+            </div>
+
+            <!-- 題目卡片 -->
+            <div class="bg-white rounded-3xl p-6 sm:p-10 card-shadow border-4 border-sky-200 relative">
+                <div class="flex items-center space-x-2 text-sky-600 font-bold text-sm mb-4">
+                    <span class="text-xl">💡</span>
+                    <span>請選出最適合填入空格的成語：</span>
+                </div>
+
+                <!-- 題目句子 -->
+                <div id="question-text" class="text-xl sm:text-2xl font-bold leading-relaxed text-slate-800 bg-sky-50/70 p-6 rounded-2xl border-2 border-sky-100 mb-8">
+                    題目載入中...
+                </div>
+
+                <!-- 四個選項按鈕 -->
+                <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- 由 JS 動態生成選項 -->
+                </div>
+
+                <!-- 答題解析回饋區 (選擇後顯示) -->
+                <div id="feedback-box" class="hidden mt-6 p-5 rounded-2xl border-2 transition-all">
+                    <div class="flex items-start space-x-3">
+                        <span id="feedback-icon" class="text-3xl">🎉</span>
+                        <div class="flex-grow">
+                            <h4 id="feedback-title" class="font-black text-lg mb-1">答對了！</h4>
+                            <p id="feedback-explanation" class="text-slate-700 text-sm sm:text-base leading-relaxed"></p>
+                        </div>
+                    </div>
+                    <div class="mt-4 text-right">
+                        <button id="next-question-btn" onclick="nextQuestion()" class="btn-bounce bg-sky-500 hover:bg-sky-600 text-white font-bold px-6 py-2.5 rounded-xl shadow border-b-4 border-sky-700">
+                            下一題 ➡️
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. 單關結算畫面 -->
+        <section id="level-complete-screen" class="hidden">
+            <div class="bg-white rounded-3xl p-8 card-shadow border-4 border-emerald-200 text-center max-w-lg mx-auto space-y-6">
+                <div id="level-result-emoji" class="text-6xl floating">🌟</div>
+                <div>
+                    <h2 id="level-result-title" class="text-2xl sm:text-3xl font-black text-emerald-700">關卡完成！</h2>
+                    <p id="level-result-subtitle" class="text-slate-600 mt-1">太棒了，你又學會了 10 個成語！</p>
+                </div>
+
+                <div class="bg-emerald-50 rounded-2xl p-5 border-2 border-emerald-100 grid grid-cols-2 gap-4">
+                    <div>
+                        <div class="text-xs font-bold text-slate-500">本關答對題數</div>
+                        <div id="level-correct-count" class="text-2xl font-black text-emerald-600">10 / 10</div>
+                    </div>
+                    <div>
+                        <div class="text-xs font-bold text-slate-500">獲得積分</div>
+                        <div id="level-earned-score" class="text-2xl font-black text-amber-500">+100</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+                    <button onclick="retryCurrentLevel()" class="btn-bounce bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold px-6 py-3 rounded-xl">
+                        🔄 再玩一次這關
+                    </button>
+                    <button onclick="goHome()" class="btn-bounce bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-6 py-3 rounded-xl shadow border-b-4 border-emerald-700">
+                        🗺️ 繼續下一關
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. 最終榮譽獎狀畫面 -->
+        <section id="certificate-screen" class="hidden space-y-6">
+            <div id="certificate-container" class="bg-white rounded-xl p-4 sm:p-8 shadow-2xl max-w-3xl mx-auto border-[12px] border-double border-amber-500 relative overflow-hidden">
+                <!-- 獎狀角落裝飾 -->
+                <div class="absolute top-2 left-2 text-3xl opacity-30">🌸</div>
+                <div class="absolute top-2 right-2 text-3xl opacity-30">🌸</div>
+                <div class="absolute bottom-2 left-2 text-3xl opacity-30">🌸</div>
+                <div class="absolute bottom-2 right-2 text-3xl opacity-30">🌸</div>
+
+                <div class="border-2 border-amber-300 p-6 sm:p-10 text-center space-y-6 bg-gradient-to-b from-amber-50/40 via-white to-amber-50/40">
+                    <div class="inline-block bg-amber-500 text-white text-xs sm:text-sm font-bold px-4 py-1 rounded-full tracking-widest">
+                        國小四年級成語學習認證
+                    </div>
+                    
+                    <h2 class="text-4xl sm:text-5xl font-black text-amber-800 tracking-[0.3em] pl-[0.3em]">
+                        榮譽獎狀
+                    </h2>
+
+                    <div class="text-left sm:text-center space-y-4 text-lg sm:text-xl leading-loose text-slate-800 py-2">
+                        <p>
+                            茲獎勵 <span id="cert-student-name" class="font-black text-2xl sm:text-3xl text-rose-600 border-b-2 border-slate-400 px-4 pb-0.5">優秀的小勇士</span> 同學
+                        </p>
+                        <p class="max-w-xl mx-auto text-base sm:text-lg text-slate-700">
+                            參加「成語大冒險」學習挑戰，展現出<span class="font-bold text-amber-700">尋根究底</span>的學習態度與<span class="font-bold text-amber-700">鬥志昂揚</span>的精神，成功掌握七十個成語的精髓與運用！
+                        </p>
+                    </div>
+
+                    <!-- 成績與評等 -->
+                    <div class="bg-amber-100/70 rounded-2xl p-4 max-w-md mx-auto border border-amber-300 flex justify-around items-center">
+                        <div>
+                            <div class="text-xs font-bold text-amber-800">冒險總積分</div>
+                            <div id="cert-final-score" class="text-3xl font-black text-amber-600">700 分</div>
+                        </div>
+                        <div class="h-10 w-0.5 bg-amber-300"></div>
+                        <div>
+                            <div class="text-xs font-bold text-amber-800">學習稱號</div>
+                            <div id="cert-rank-title" class="text-xl font-black text-rose-600">才高八斗小博士</div>
+                        </div>
+                    </div>
+
+                    <p class="text-base font-bold text-slate-600">
+                        特頒此狀，以資鼓勵！
+                    </p>
+
+                    <!-- 頒發單位與印章 -->
+                    <div class="pt-4 flex flex-col sm:flex-row justify-between items-center max-w-lg mx-auto text-sm text-slate-600 gap-4">
+                        <div id="cert-date" class="font-bold">中華民國 115 年 12 月 15 日</div>
+                        <div class="flex items-center space-x-2">
+                            <span class="font-bold text-base text-slate-800">成語魔法王國 敬頒</span>
+                            <div class="w-14 h-14 border-4 border-red-600 rounded-lg flex items-center justify-center text-red-600 font-black text-xs leading-tight transform -rotate-12 select-none">
+                                學習<br>認證章
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 操作按鈕區 -->
+            <div class="flex flex-wrap justify-center gap-4 no-print">
+                <button onclick="goHome()" class="btn-bounce bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-6 py-3 rounded-xl">
+                    ⬅️ 返回關卡地圖
+                </button>
+                <button onclick="window.print()" class="btn-bounce bg-sky-500 hover:bg-sky-600 text-white font-bold px-6 py-3 rounded-xl shadow border-b-4 border-sky-700 flex items-center space-x-2">
+                    <span>🖨️</span>
+                    <span>列印 / 存成 PDF 獎狀</span>
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 成語寶典彈窗 (Modal) -->
+    <div id="dictionary-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-2xl border-4 border-amber-300 overflow-hidden">
+            <div class="bg-amber-400 p-4 flex justify-between items-center">
+                <h3 class="text-xl font-black text-amber-950 flex items-center space-x-2">
+                    <span>📖</span>
+                    <span>70 個精選成語小寶典</span>
+                </h3>
+                <button onclick="closeIdiomDictionary()" class="bg-amber-600 hover:bg-amber-700 text-white w-8 h-8 rounded-full font-bold flex items-center justify-center">✕</button>
+            </div>
+            <div class="p-4 bg-amber-50 border-b border-amber-200">
+                <input type="text" id="dict-search" oninput="filterDictionary()" placeholder="🔍 輸入成語或關鍵字搜尋..." class="w-full px-4 py-2 rounded-xl border-2 border-amber-300 focus:outline-none focus:border-amber-500">
+            </div>
+            <div id="dictionary-list" class="p-4 overflow-y-auto space-y-3 flex-grow">
+                <!-- 由 JS 動態生成 70 個成語解釋 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 自訂提示訊息框 (取代 alert) -->
+    <div id="toast-message" class="hidden fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-slate-800 text-white px-6 py-3 rounded-full shadow-xl font-bold z-50 transition-opacity">
+        提示訊息
+    </div>
+
+    <!-- 頁尾 -->
+    <footer class="w-full text-center py-4 text-xs text-slate-500 no-print">
+        專為國小四年級設計的成語互動學習平台 • 快樂學習，天天進步！
+    </footer>
+
+    <script>
+        // ==========================================
+        // 1. 完整 70 個成語題庫資料庫 (分成 7 關，每關 10 題)
+        // ==========================================
+        const LEVELS_DATA = [
+            {
+                id: 1,
+                title: "第一關：智慧與學習",
+                icon: "📚",
+                color: "bg-amber-100 border-amber-300 text-amber-900",
+                questions: [
+                    {
+                        answer: "才高八斗",
+                        sentence: "李白寫的詩千古流傳，真是位「＿＿＿＿」的大詩人。",
+                        options: ["才高八斗", "才疏學淺", "不倫不類", "盲人摸象"],
+                        meaning: "形容人的文才極高，知識非常豐富。"
+                    },
+                    {
+                        answer: "才疏學淺",
+                        sentence: "王老師在領獎時謙虛地說：「我只是『＿＿＿＿』，還有很多需要學習的地方。」",
+                        options: ["才疏學淺", "才高八斗", "家喻戶曉", "絕無僅有"],
+                        meaning: "才能平庸，學識淺薄。常用作自謙之詞。"
+                    },
+                    {
+                        answer: "孟母三遷",
+                        sentence: "為了讓孩子有更好的讀書環境，爸爸媽媽特地搬到學校附近，真是現代版的「＿＿＿＿」。",
+                        options: ["孟母三遷", "入鄉隨俗", "周而復始", "一步三折"],
+                        meaning: "孟子的母親為了選擇良好的環境教育孩子，曾三次搬家。比喻環境對教育的重要性。"
+                    },
+                    {
+                        answer: "班門弄斧",
+                        sentence: "在書法大師面前展示我剛學的毛筆字，簡直是「＿＿＿＿」，太不好意思了！",
+                        options: ["班門弄斧", "尋根究底", "循循善誘", "推陳出新"],
+                        meaning: "在魯班門前舞弄大斧。比喻在行家面前賣弄本領，不自量力。"
+                    },
+                    {
+                        answer: "尋根究底",
+                        sentence: "科學家對大自然的奧秘總是抱持著「＿＿＿＿」的精神，不斷做實驗找答案。",
+                        options: ["尋根究底", "冷眼旁觀", "盲人摸象", "一意孤行"],
+                        meaning: "追求根源，探究底細。形容做事或做學問非常認真深入。"
+                    },
+                    {
+                        answer: "循循善誘",
+                        sentence: "林老師教學非常有耐心，總是「＿＿＿＿」，引導我們自己想出解題的方法。",
+                        options: ["循循善誘", "心浮氣躁", "言而無信", "陽奉陰違"],
+                        meaning: "善於有步驟地引導別人學習。"
+                    },
+                    {
+                        answer: "從善如流",
+                        sentence: "班長很願意聽取同學的建議，只要是對班級好的意見，他都「＿＿＿＿」，立刻改進。",
+                        options: ["從善如流", "一意孤行", "孤注一擲", "言而無信"],
+                        meaning: "形容能迅速而順暢地接受別人的好意見。"
+                    },
+                    {
+                        answer: "推陳出新",
+                        sentence: "這家老字號餅店不斷「＿＿＿＿」，研發出芒果和抹茶口味的月餅，深受大家喜愛。",
+                        options: ["推陳出新", "周而復始", "大同小異", "不倫不類"],
+                        meaning: "去掉舊事物的糟粕，取其精華，並使它向新的方向發展（多指繼承文化遺產或創新）。"
+                    },
+                    {
+                        answer: "皇天不負苦心人",
+                        sentence: "小華每天努力練習跑步，終於在運動會奪得金牌，真是「＿＿＿＿」啊！",
+                        options: ["皇天不負苦心人", "有驚無險", "稍縱即逝", "枯木逢春"],
+                        meaning: "上天不會辜負有心人的努力。意謂只要肯下苦功，終究會有收穫。"
+                    },
+                    {
+                        answer: "盲人摸象",
+                        sentence: "看事情要全面了解，千萬不可以像「＿＿＿＿」一樣，只看到一部分就下定論。",
+                        options: ["盲人摸象", "井然有序", "恰如其分", "相映成趣"],
+                        meaning: "比喻看問題以偏概全，只了解事物的一部分，就誤以為是全部。"
+                    }
+                ]
+            },
+            {
+                id: 2,
+                title: "第二關：品格與誠信",
+                icon: "🤝",
+                color: "bg-sky-100 border-sky-300 text-sky-900",
+                questions: [
+                    {
+                        answer: "一諾千金",
+                        sentence: "叔叔是個「＿＿＿＿」的人，只要是他答應別人的事情，一定會想辦法做到。",
+                        options: ["一諾千金", "言而無信", "陽奉陰違", "一意孤行"],
+                        meaning: "許下的一個諾言有千金的價值。比喻說話算數，極有信用。"
+                    },
+                    {
+                        answer: "言而無信",
+                        sentence: "他常常答應別人卻又不遵守約定，這樣「＿＿＿＿」的行為，讓大家漸漸不信任他了。",
+                        options: ["言而無信", "一諾千金", "完璧歸趙", "改邪歸正"],
+                        meaning: "說話不算數，沒有信用。"
+                    },
+                    {
+                        answer: "完璧歸趙",
+                        sentence: "謝謝你把借走的百科全書「＿＿＿＿」，書本一點也沒有弄髒或破損。",
+                        options: ["完璧歸趙", "無價之寶", "絕無僅有", "枯木逢春"],
+                        meaning: "比喻把原物完好無損地歸還給本人。"
+                    },
+                    {
+                        answer: "改邪歸正",
+                        sentence: "他在老師和家人的鼓勵下決定「＿＿＿＿」，不再欺負同學，每天認真上學。",
+                        options: ["改邪歸正", "一意孤行", "眾叛親離", "陽奉陰違"],
+                        meaning: "不再做壞事，走上正當的道路。"
+                    },
+                    {
+                        answer: "陽奉陰違",
+                        sentence: "做事要誠實，千萬不要在老師面前假裝乖巧，背後卻偷偷搗蛋，做出「＿＿＿＿」的行為。",
+                        options: ["陽奉陰違", "從善如流", "井然有序", "恰如其分"],
+                        meaning: "表面上假裝遵守，暗地裡卻違背不照辦。"
+                    },
+                    {
+                        answer: "一意孤行",
+                        sentence: "明明外面正在下大雨，他卻不聽大家的勸告，「＿＿＿＿」要出門爬山，結果被困在半路。",
+                        options: ["一意孤行", "從善如流", "入鄉隨俗", "扶老攜幼"],
+                        meaning: "不接受別人的勸告，頑固地按照自己的主觀想法去做。"
+                    },
+                    {
+                        answer: "惻隱之心",
+                        sentence: "看到路邊受傷的小貓，小美立刻發揮「＿＿＿＿」，請媽媽帶小貓去看獸醫。",
+                        options: ["惻隱之心", "冷眼旁觀", "殺氣騰騰", "怒髮衝冠"],
+                        meaning: "看見別人受苦而產生同情、不忍的心理。"
+                    },
+                    {
+                        answer: "冷眼旁觀",
+                        sentence: "同學跌倒受傷時，我們應該趕快去幫忙，而不是站在一旁「＿＿＿＿」。",
+                        options: ["冷眼旁觀", "無微不至", "扶老攜幼", "肅然起敬"],
+                        meaning: "用冷靜或冷漠的態度在旁邊觀看，不參與也不幫忙。"
+                    },
+                    {
+                        answer: "肅然起敬",
+                        sentence: "消防員叔叔冒著生命危險衝進火場救人，英勇的表現令人「＿＿＿＿」。",
+                        options: ["肅然起敬", "心浮氣躁", "欣喜若狂", "焦躁不安"],
+                        meaning: "形容產生嚴肅敬仰的感情。"
+                    },
+                    {
+                        answer: "眾叛親離",
+                        sentence: "這個國王非常殘暴，不顧百姓死活，最後弄得「＿＿＿＿」，沒有人願意幫助他。",
+                        options: ["眾叛親離", "相依為命", "家喻戶曉", "飛黃騰達"],
+                        meaning: "眾人反對，親人背離。形容人極端孤立，得不到任何人的支持。"
+                    }
+                ]
+            },
+            {
+                id: 3,
+                title: "第三關：情感與人間溫情",
+                icon: "❤️",
+                color: "bg-rose-100 border-rose-300 text-rose-900",
+                questions: [
+                    {
+                        answer: "舐犢情深",
+                        sentence: "媽媽每天早起為我準備營養早餐，這種「＿＿＿＿」的母愛讓我非常感動。",
+                        options: ["舐犢情深", "萍水相逢", "相敬如賓", "冷眼旁觀"],
+                        meaning: "老牛舔小牛的毛以示愛撫。比喻父母疼愛子女的深切感情。"
+                    },
+                    {
+                        answer: "無微不至",
+                        sentence: "我生病住院的時候，爸爸媽媽對我「＿＿＿＿」的照顧，讓我很快就恢復健康了。",
+                        options: ["無微不至", "無所不在", "大同小異", "不倫不類"],
+                        meaning: "形容關懷、照顧得非常細心周到，沒有一個細微的地方沒顧到。"
+                    },
+                    {
+                        answer: "相依為命",
+                        sentence: "自從父母去外地工作後，小安和奶奶就一直「＿＿＿＿」，感情非常深厚。",
+                        options: ["相依為命", "萍水相逢", "眾叛親離", "扶老攜幼"],
+                        meaning: "互相依靠著過日子，誰也離不開誰。"
+                    },
+                    {
+                        answer: "白頭偕老",
+                        sentence: "婚禮上，大家紛紛祝福新郎和新娘能夠永遠恩愛，「＿＿＿＿」。",
+                        options: ["白頭偕老", "萍水相逢", "行將就木", "枯木逢春"],
+                        meaning: "夫妻共同生活到年老。常用來祝福新婚夫婦恩愛長久。"
+                    },
+                    {
+                        answer: "如膠似漆",
+                        sentence: "他們倆是從小一起長大的好朋友，感情「＿＿＿＿」，每天都形影不離。",
+                        options: ["如膠似漆", "大同小異", "相映成趣", "眾叛親離"],
+                        meaning: "像膠和漆那樣黏結在一起。形容感情極為深厚親密。"
+                    },
+                    {
+                        answer: "相敬如賓",
+                        sentence: "爺爺和奶奶結婚五十年了，至今依然「＿＿＿＿」，從來沒有大聲吵過架。",
+                        options: ["相敬如賓", "怒髮衝冠", "一意孤行", "陽奉陰違"],
+                        meaning: "形容夫妻互相尊敬，像對待賓客一樣有禮貌。"
+                    },
+                    {
+                        answer: "扶老攜幼",
+                        sentence: "週末的公園裡，許多家庭「＿＿＿＿」地來野餐，到處充滿了歡笑聲。",
+                        options: ["扶老攜幼", "千里迢迢", "步履維艱", "行將就木"],
+                        meaning: "攙扶著老人，領著小孩。形容全家大小或許多人一起出動的樣子。"
+                    },
+                    {
+                        answer: "萍水相逢",
+                        sentence: "我們只是在火車上「＿＿＿＿」的旅客，沒想到卻聊得這麼投機。",
+                        options: ["萍水相逢", "相依為命", "如膠似漆", "白頭偕老"],
+                        meaning: "浮萍隨水漂泊，聚散不定。比喻向來不認識的人偶然相遇。"
+                    },
+                    {
+                        answer: "感激涕零",
+                        sentence: "迷路的小弟弟在警察的幫助下終於回到媽媽懷抱，媽媽「＿＿＿＿」，連聲道謝。",
+                        options: ["感激涕零", "欣喜若狂", "怒髮衝冠", "焦躁不安"],
+                        meaning: "感激得流下眼淚。形容極為感激。"
+                    },
+                    {
+                        answer: "慈眉善目",
+                        sentence: "巷口雜貨店的老奶奶總是「＿＿＿＿」地笑著，小朋友們都很喜歡去找她聊天。",
+                        options: ["慈眉善目", "殺氣騰騰", "骨瘦如柴", "怒髮衝冠"],
+                        meaning: "形容人的容貌看起來非常仁慈、和善。"
+                    }
+                ]
+            },
+            {
+                id: 4,
+                title: "第四關：心情與神態",
+                icon: "🎭",
+                color: "bg-purple-100 border-purple-300 text-purple-900",
+                questions: [
+                    {
+                        answer: "欣喜若狂",
+                        sentence: "聽到我們班獲得大隊接力冠軍的消息，全班同學都「＿＿＿＿」，高興地跳了起來！",
+                        options: ["欣喜若狂", "焦躁不安", "心浮氣躁", "怒髮衝冠"],
+                        meaning: "高興得好像發狂了一樣。形容非常高興、興奮的樣子。"
+                    },
+                    {
+                        answer: "怒髮衝冠",
+                        sentence: "看到心愛的模型被弟弟弄壞了，哥哥氣得「＿＿＿＿」，差點大發雷霆。",
+                        options: ["怒髮衝冠", "欣喜若狂", "雲淡風輕", "閒情逸致"],
+                        meaning: "憤怒得頭髮直豎，頂起了帽子。形容極度憤怒。"
+                    },
+                    {
+                        answer: "心浮氣躁",
+                        sentence: "寫書法的時候一定要靜下心來，如果「＿＿＿＿」，字就會寫得歪七扭八。",
+                        options: ["心浮氣躁", "井然有序", "雲淡風輕", "肅然起敬"],
+                        meaning: "心情浮動，脾氣急躁，無法冷靜專心。"
+                    },
+                    {
+                        answer: "焦躁不安",
+                        sentence: "演講比賽快要輪到我上台了，我在台下「＿＿＿＿」，手心一直冒汗。",
+                        options: ["焦躁不安", "閒情逸致", "雲淡風輕", "欣喜若狂"],
+                        meaning: "心中著急煩躁，坐立不安的樣子。"
+                    },
+                    {
+                        answer: "鬥志昂揚",
+                        sentence: "雖然上半場暫時落後，但球員們依然「＿＿＿＿」，準備在下半場全力反攻。",
+                        options: ["鬥志昂揚", "心浮氣躁", "步履維艱", "淒風苦雨"],
+                        meaning: "戰鬥的意志非常高昂振奮。"
+                    },
+                    {
+                        answer: "殺氣騰騰",
+                        sentence: "電影裡的反派角色一出場就「＿＿＿＿」，嚇得觀眾都屏住了呼吸。",
+                        options: ["殺氣騰騰", "慈眉善目", "千嬌百媚", "亭亭玉立"],
+                        meaning: "形容氣氛或人的神情非常兇惡可怕，充滿肅殺之氣。"
+                    },
+                    {
+                        answer: "雲淡風輕",
+                        sentence: "面對過去的小挫折，他現在已經能用「＿＿＿＿」的態度笑著談起了。",
+                        options: ["雲淡風輕", "軒然大波", "怒髮衝冠", "天旋地轉"],
+                        meaning: "微風輕拂，浮雲淡薄。形容天氣晴好，也比喻心情平靜、不在意得失。"
+                    },
+                    {
+                        answer: "閒情逸致",
+                        sentence: "假日的午後，爺爺總喜歡在陽台泡一壺好茶，享受這份難得的「＿＿＿＿」。",
+                        options: ["閒情逸致", "焦躁不安", "心浮氣躁", "淒風苦雨"],
+                        meaning: "悠閒的心情和安逸的興致。"
+                    },
+                    {
+                        answer: "天旋地轉",
+                        sentence: "我連續坐了三次雲霄飛車，下來時覺得「＿＿＿＿」，差點站不穩。",
+                        options: ["天旋地轉", "井然有序", "雲淡風輕", "有驚無險"],
+                        meaning: "天地都在旋轉。形容頭暈目眩的感覺，或局勢發生劇烈變化。"
+                    },
+                    {
+                        answer: "殘而不廢",
+                        sentence: "這位畫家雖然失去了雙手，但他用腳趾夾著畫筆作畫，「＿＿＿＿」的精神令人敬佩。",
+                        options: ["殘而不廢", "行將就木", "骨瘦如柴", "步履維艱"],
+                        meaning: "身體雖然有殘缺，但意志堅強，依然努力學習或工作，成為有用的人。"
+                    }
+                ]
+            },
+            {
+                id: 5,
+                title: "第五關：人物外貌與風采",
+                icon: "✨",
+                color: "bg-pink-100 border-pink-300 text-pink-900",
+                questions: [
+                    {
+                        answer: "亭亭玉立",
+                        sentence: "幾年不見，當年那個愛哭的小女孩，如今已經長成一位「＿＿＿＿」的少女了。",
+                        options: ["亭亭玉立", "骨瘦如柴", "行將就木", "不倫不類"],
+                        meaning: "形容女子身材修長美麗，或花木挺拔秀麗。"
+                    },
+                    {
+                        answer: "千嬌百媚",
+                        sentence: "舞台上的舞者穿著華麗的服裝，舞姿「＿＿＿＿」，贏得了全場熱烈的掌聲。",
+                        options: ["千嬌百媚", "殺氣騰騰", "骨瘦如柴", "慈眉善目"],
+                        meaning: "形容女子姿態非常美好動人。"
+                    },
+                    {
+                        answer: "骨瘦如柴",
+                        sentence: "這隻流浪狗因為很久沒吃東西，瘦得「＿＿＿＿」，看了真讓人心疼。",
+                        options: ["骨瘦如柴", "亭亭玉立", "千嬌百媚", "慈眉善目"],
+                        meaning: "瘦得像一根乾柴一樣。形容人或動物非常消瘦。"
+                    },
+                    {
+                        answer: "步履維艱",
+                        sentence: "登山客在厚厚的積雪中「＿＿＿＿」，每走一步都需要花費很大的力氣。",
+                        options: ["步履維艱", "扶老攜幼", "千里迢迢", "飛黃騰達"],
+                        meaning: "行走非常困難。比喻處境艱難，行動不順。"
+                    },
+                    {
+                        answer: "行將就木",
+                        sentence: "這棵老榕樹已經乾枯腐朽，「＿＿＿＿」，園丁決定為它進行搶救治療。",
+                        options: ["行將就木", "枯木逢春", "亭亭玉立", "永垂不朽"],
+                        meaning: "快要進棺材了。指人壽命不長，快要去世（也可比喻事物衰老）。"
+                    },
+                    {
+                        answer: "不倫不類",
+                        sentence: "他穿著正式的西裝，腳上卻配了一雙藍白拖鞋，打扮得「＿＿＿＿」，真奇怪！",
+                        options: ["不倫不類", "恰如其分", "井然有序", "相映成趣"],
+                        meaning: "不像這一類，也不像那一類。形容人或事物既不規範，又不相稱。"
+                    },
+                    {
+                        answer: "家喻戶曉",
+                        sentence: "孫悟空大鬧天宮的故事「＿＿＿＿」，幾乎每個小朋友都聽過。",
+                        options: ["家喻戶曉", "絕無僅有", "無所不在", "才疏學淺"],
+                        meaning: "家家戶戶都知道。形容名氣很大，流傳很廣。"
+                    },
+                    {
+                        answer: "飛黃騰達",
+                        sentence: "表哥經過多年的努力創業，如今事業「＿＿＿＿」，成為知名企業的總經理。",
+                        options: ["飛黃騰達", "家徒四壁", "一波三折", "步履維艱"],
+                        meaning: "比喻人官職、地位或事業迅速上升，非常得意。"
+                    },
+                    {
+                        answer: "家徒四壁",
+                        sentence: "他小時候家裡非常貧窮，「＿＿＿＿」，連一張像樣的書桌都沒有。",
+                        options: ["家徒四壁", "飛黃騰達", "無價之寶", "井然有序"],
+                        meaning: "家裡只有四面牆壁。形容十分貧窮，一無所有。"
+                    },
+                    {
+                        answer: "永垂不朽",
+                        sentence: "許多偉大科學家的發明造福了全人類，他們的精神將「＿＿＿＿」，永遠被人們紀念。",
+                        options: ["永垂不朽", "稍縱即逝", "行將就木", "無所不在"],
+                        meaning: "光輝的事蹟和偉大的精神永遠流傳下去，不會磨滅。"
+                    }
+                ]
+            },
+            {
+                id: 6,
+                title: "第六關：事物狀態與自然",
+                icon: "💎",
+                color: "bg-teal-100 border-teal-300 text-teal-900",
+                questions: [
+                    {
+                        answer: "井然有序",
+                        sentence: "圖書館裡的書籍按照編號排列得「＿＿＿＿」，讓人很快就能找到想看的書。",
+                        options: ["井然有序", "不倫不類", "天旋地轉", "心浮氣躁"],
+                        meaning: "形容整齊而有條理，一點也不混亂。"
+                    },
+                    {
+                        answer: "晶瑩剔透",
+                        sentence: "清晨葉片上的露珠在陽光照射下「＿＿＿＿」，就像一顆顆閃亮的小鑽石。",
+                        options: ["晶瑩剔透", "骨瘦如柴", "淒風苦雨", "雲淡風輕"],
+                        meaning: "光亮而透明，多用來形容露珠、水晶、玉石等。"
+                    },
+                    {
+                        answer: "無價之寶",
+                        sentence: "故宮博物院裡收藏了許多歷史文物，每一件都是珍貴的「＿＿＿＿」。",
+                        options: ["無價之寶", "家徒四壁", "大同小異", "完璧歸趙"],
+                        meaning: "無法用金錢計算價值的寶物。形容極為珍貴。"
+                    },
+                    {
+                        answer: "絕無僅有",
+                        sentence: "這顆藍色的鑽石在世界上「＿＿＿＿」，是博物館最受矚目的鎮館之寶。",
+                        options: ["絕無僅有", "無所不在", "家喻戶曉", "大同小異"],
+                        meaning: "只有這一個，再也找不到第二個。形容非常稀少珍貴。"
+                    },
+                    {
+                        answer: "無所不在",
+                        sentence: "空氣雖然看不見也摸不著，但它卻「＿＿＿＿」，維持著地球上所有生命的呼吸。",
+                        options: ["無所不在", "絕無僅有", "稍縱即逝", "千里迢迢"],
+                        meaning: "沒有一個地方不存在。指到處都有。"
+                    },
+                    {
+                        answer: "大同小異",
+                        sentence: "這兩款書包的功能「＿＿＿＿」，只是顏色和圖案稍微有一點不一樣而已。",
+                        options: ["大同小異", "不倫不類", "相映成趣", "絕無僅有"],
+                        meaning: "大致相同，只有一點點小差異。"
+                    },
+                    {
+                        answer: "相映成趣",
+                        sentence: "池塘裡粉紅色的荷花和翠綠色的荷葉「＿＿＿＿」，構成了一幅美麗的圖畫。",
+                        options: ["相映成趣", "不倫不類", "大同小異", "一波三折"],
+                        meaning: "互相襯托著，顯得更加有趣味、有美感。"
+                    },
+                    {
+                        answer: "枯木逢春",
+                        sentence: "原本快要枯萎的盆栽，經過細心澆水施肥後竟然重新長出嫩芽，真是「＿＿＿＿」。",
+                        options: ["枯木逢春", "行將就木", "淒風苦雨", "稍縱即逝"],
+                        meaning: "乾枯的樹木遇到了春天又重新發芽。比喻重獲生機或困境轉好。"
+                    },
+                    {
+                        answer: "淒風苦雨",
+                        sentence: "颱風天外頭「＿＿＿＿」，大家最好待在家裡，不要隨便外出以免發生危險。",
+                        options: ["淒風苦雨", "雲淡風輕", "枯木逢春", "相映成趣"],
+                        meaning: "形容天氣惡劣、風雨交加，也用來比喻處境悲慘淒涼。"
+                    },
+                    {
+                        answer: "周而復始",
+                        sentence: "春夏秋冬四季「＿＿＿＿」，每年都按照固定的順序循環變化。",
+                        options: ["周而復始", "一波三折", "稍縱即逝", "推陳出新"],
+                        meaning: "轉了一圈又重新開始。形容不斷地循環。"
+                    }
+                ]
+            },
+            {
+                id: 7,
+                title: "第七關：事情發展與處境",
+                icon: "🚀",
+                color: "bg-orange-100 border-orange-300 text-orange-900",
+                questions: [
+                    {
+                        answer: "一波三折",
+                        sentence: "這次校外教學因為天氣和交通問題「＿＿＿＿」，還好最後終於順利出發了。",
+                        options: ["一波三折", "周而復始", "井然有序", "一諾千金"],
+                        meaning: "比喻事情在進行的過程中，經歷了許多波折和困難，很不順利。"
+                    },
+                    {
+                        answer: "千鈞一髮",
+                        sentence: "就在花瓶快要掉到地上的「＿＿＿＿」之際，爸爸眼明手快地把它接住了！",
+                        options: ["千鈞一髮", "有驚無險", "稍縱即逝", "天旋地轉"],
+                        meaning: "千鈞的重量吊在一根頭髮上。比喻情況萬分危急。"
+                    },
+                    {
+                        answer: "有驚無險",
+                        sentence: "剛才騎腳踏車差點撞到小石頭摔倒，幸好及時煞車，真是「＿＿＿＿」！",
+                        options: ["有驚無險", "千鈞一髮", "軒然大波", "天旋地轉"],
+                        meaning: "雖然讓人受了驚嚇，但實際上並沒有發生危險。"
+                    },
+                    {
+                        answer: "軒然大波",
+                        sentence: "這則假消息在網路上傳開後，立刻引起了社會上的「＿＿＿＿」，大家紛紛討論。",
+                        options: ["軒然大波", "雲淡風輕", "一波三折", "閒情逸致"],
+                        meaning: "比喻突然引起的巨大風波、糾紛或強烈反響。"
+                    },
+                    {
+                        answer: "供不應求",
+                        sentence: "這家新開的甜甜圈店非常好吃，每天剛出爐就「＿＿＿＿」，晚來的人都買不到。",
+                        options: ["供不應求", "家徒四壁", "絕無僅有", "大同小異"],
+                        meaning: "供應的數量滿足不了需求（東西太受歡迎，買的人太多，貨源不夠）。"
+                    },
+                    {
+                        answer: "孤注一擲",
+                        sentence: "比賽剩下最後五秒，我們落後兩分，隊長決定「＿＿＿＿」，在三分線外投籃賭一把！",
+                        options: ["孤注一擲", "從善如流", "一意孤行", "有驚無險"],
+                        meaning: "把所有的錢押在最後一注上。比喻在危急時用盡全部力量做最後一次冒險。"
+                    },
+                    {
+                        answer: "稍縱即逝",
+                        sentence: "流星劃過夜空的時間「＿＿＿＿」，想要許願的人一定要把握機會！",
+                        options: ["稍縱即逝", "永垂不朽", "周而復始", "無所不在"],
+                        meaning: "稍微一放鬆就消失了。形容時間或機會非常短暫，很容易錯過。"
+                    },
+                    {
+                        answer: "恰如其分",
+                        sentence: "這首詩的配樂選得「＿＿＿＿」，完美地襯托出詩中思念家鄉的情感。",
+                        options: ["恰如其分", "不倫不類", "才疏學淺", "盲人摸象"],
+                        meaning: "說話或做事剛好達到適當的程度，不多也不少。"
+                    },
+                    {
+                        answer: "千里迢迢",
+                        sentence: "表叔從美國「＿＿＿＿」搭飛機趕回台灣，就是為了參加爺爺的八十大壽。",
+                        options: ["千里迢迢", "扶老攜幼", "步履維艱", "萍水相逢"],
+                        meaning: "形容路途非常遙遠。"
+                    },
+                    {
+                        answer: "入鄉隨俗",
+                        sentence: "我們到日本旅遊時，要懂得「＿＿＿＿」，遵守當地泡溫泉和搭電車的禮儀。",
+                        options: ["入鄉隨俗", "一意孤行", "孟母三遷", "陽奉陰違"],
+                        meaning: "到了某個地方，就順從當地的風俗習慣。"
+                    }
+                ]
+            }
+        ];
+
+        // ==========================================
+        // 2. 遊戲狀態管理 (State)
+        // ==========================================
+        let gameState = {
+            studentName: "",
+            levelScores: {}, // { 1: 100, 2: 90, ... } 記錄每關最高分
+            completedLevels: {}, // { 1: true, ... }
+            currentLevelId: null,
+            currentQuestionIdx: 0,
+            currentLevelScore: 0,
+            currentLevelCorrect: 0,
+            shuffledQuestions: [],
+            isAnswered: false
+        };
+
+        // 嘗試從 localStorage 讀取進度 (若環境支援)
+        try {
+            const saved = localStorage.getItem('idiom_adventure_save_v1');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                gameState.studentName = parsed.studentName || "";
+                gameState.levelScores = parsed.levelScores || {};
+                gameState.completedLevels = parsed.completedLevels || {};
+            }
+        } catch (e) {
+            console.log("無法讀取本地存檔", e);
+        }
+
+        function saveProgress() {
+            try {
+                localStorage.setItem('idiom_adventure_save_v1', JSON.stringify({
+                    studentName: gameState.studentName,
+                    levelScores: gameState.levelScores,
+                    completedLevels: gameState.completedLevels
+                }));
+            } catch (e) {}
+        }
+
+        // ==========================================
+        // 3. 初始化與畫面渲染
+        // ==========================================
+        window.onload = function() {
+            const nameInput = document.getElementById('student-name');
+            nameInput.value = gameState.studentName;
+            nameInput.addEventListener('input', (e) => {
+                gameState.studentName = e.target.value.trim();
+                saveProgress();
+            });
+
+            renderHomeScreen();
+            renderDictionary();
+        };
+
+        function getTotalScore() {
+            return Object.values(gameState.levelScores).reduce((sum, val) => sum + val, 0);
+        }
+
+        function renderHomeScreen() {
+            // 更新頂部總分
+            document.getElementById('header-score').textContent = getTotalScore();
+
+            // 更新總進度條
+            const completedCount = Object.keys(gameState.completedLevels).length;
+            const totalLevels = LEVELS_DATA.length;
+            document.getElementById('total-progress-text').textContent = `${completedCount} / ${totalLevels} 關`;
+            document.getElementById('total-progress-bar').style.width = `${(completedCount / totalLevels) * 100}%`;
+
+            // 檢查是否全部通關，顯示獎狀按鈕
+            const claimBtn = document.getElementById('claim-cert-btn');
+            if (completedCount === totalLevels) {
+                claimBtn.classList.remove('hidden');
+            } else {
+                claimBtn.classList.add('hidden');
+            }
+
+            // 渲染 7 個關卡卡片
+            const grid = document.getElementById('levels-grid');
+            grid.innerHTML = '';
+
+            LEVELS_DATA.forEach((level) => {
+                const isCompleted = !!gameState.completedLevels[level.id];
+                const bestScore = gameState.levelScores[level.id] || 0;
+
+                const card = document.createElement('div');
+                card.className = `btn-bounce cursor-pointer bg-white rounded-2xl p-5 border-4 ${isCompleted ? 'border-emerald-400' : 'border-amber-200'} shadow-md hover:shadow-xl flex flex-col justify-between relative overflow-hidden`;
+                card.onclick = () => startLevel(level.id);
+
+                card.innerHTML = `
+                    ${isCompleted ? '<div class="absolute top-3 right-3 bg-emerald-500 text-white text-xs font-black px-2.5 py-1 rounded-full shadow">✅ 已通關</div>' : '<div class="absolute top-3 right-3 bg-amber-100 text-amber-800 text-xs font-bold px-2.5 py-1 rounded-full">10 題</div>'}
+                    <div class="flex items-center space-x-3 mb-3">
+                        <div class="w-12 h-12 rounded-2xl ${level.color} border-2 flex items-center justify-center text-2xl shadow-inner">
+                            ${level.icon}
+                        </div>
+                        <div>
+                            <h3 class="font-black text-base sm:text-lg text-slate-800">${level.title}</h3>
+                            <p class="text-xs text-slate-500 font-bold">最高得分：${bestScore} / 100 分</p>
+                        </div>
+                    </div>
+                    <div class="mt-2 pt-3 border-t border-slate-100 flex justify-between items-center">
+                        <span class="text-xs font-bold text-slate-400">包含 10 個精選成語</span>
+                        <span class="text-sm font-black ${isCompleted ? 'text-emerald-600' : 'text-amber-600'}">
+                            ${isCompleted ? '再次挑戰 ➡️' : '開始闖關 ➡️'}
+                        </span>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // ==========================================
+        // 4. 關卡與答題邏輯
+        // ==========================================
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function startLevel(levelId) {
+            const level = LEVELS_DATA.find(l => l.id === levelId);
+            if (!level) return;
+
+            gameState.currentLevelId = levelId;
+            gameState.currentQuestionIdx = 0;
+            gameState.currentLevelScore = 0;
+            gameState.currentLevelCorrect = 0;
+            // 將題目順序打亂，增加重複遊玩趣味性
+            gameState.shuffledQuestions = shuffleArray(level.questions);
+
+            // 切換畫面
+            switchScreen('quiz-screen');
+            document.getElementById('quiz-level-badge').textContent = `第 ${level.id} 關`;
+            document.getElementById('quiz-level-title').textContent = level.title.split('：')[1] || level.title;
+
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            gameState.isAnswered = false;
+            const q = gameState.shuffledQuestions[gameState.currentQuestionIdx];
+            const totalQ = gameState.shuffledQuestions.length;
+
+            document.getElementById('quiz-progress').textContent = `${gameState.currentQuestionIdx + 1} / ${totalQ}`;
+            
+            // 格式化題目中的空格，讓它更醒目
+            const formattedSentence = q.sentence.replace('「＿＿＿＿」', '<span class="inline-block bg-amber-200 text-amber-900 px-3 py-0.5 mx-1 rounded-lg border-b-4 border-amber-400">（ ？ ）</span>');
+            document.getElementById('question-text').innerHTML = formattedSentence;
+
+            // 隱藏回饋區
+            const feedbackBox = document.getElementById('feedback-box');
+            feedbackBox.classList.add('hidden');
+
+            // 打亂選項順序
+            const shuffledOptions = shuffleArray(q.options);
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+
+            const labels = ['A', 'B', 'C', 'D'];
+            shuffledOptions.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn btn-bounce w-full text-left p-4 rounded-2xl border-2 border-slate-200 bg-white hover:bg-sky-50 hover:border-sky-400 font-bold text-lg sm:text-xl text-slate-800 shadow-sm flex items-center space-x-3 transition-all";
+                btn.onclick = () => handleAnswer(opt, btn);
+                btn.innerHTML = `
+                    <span class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-sm font-black shrink-0">${labels[idx]}</span>
+                    <span>${opt}</span>
+                `;
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(selectedOption, clickedBtn) {
+            if (gameState.isAnswered) return;
+            gameState.isAnswered = true;
+
+            const q = gameState.shuffledQuestions[gameState.currentQuestionIdx];
+            const isCorrect = selectedOption === q.answer;
+
+            // 更新題目中的空格顯示正確答案
+            const filledSentence = q.sentence.replace('「＿＿＿＿」', `<span class="inline-block bg-emerald-200 text-emerald-900 px-3 py-0.5 mx-1 rounded-lg border-b-4 border-emerald-500 font-black">「${q.answer}」</span>`);
+            document.getElementById('question-text').innerHTML = filledSentence;
+
+            // 鎖定所有按鈕並標示對錯顏色
+            const allBtns = document.querySelectorAll('.option-btn');
+            allBtns.forEach(btn => {
+                btn.disabled = true;
+                btn.classList.remove('hover:bg-sky-50', 'hover:border-sky-400');
+                const btnText = btn.querySelector('span:last-child').textContent;
+
+                if (btnText === q.answer) {
+                    btn.classList.remove('border-slate-200', 'bg-white');
+                    btn.classList.add('border-emerald-500', 'bg-emerald-100', 'text-emerald-900');
+                    btn.querySelector('span:first-child').classList.add('bg-emerald-500', 'text-white');
+                } else if (btn === clickedBtn && !isCorrect) {
+                    btn.classList.remove('border-slate-200', 'bg-white');
+                    btn.classList.add('border-rose-500', 'bg-rose-100', 'text-rose-900');
+                    btn.querySelector('span:first-child').classList.add('bg-rose-500', 'text-white');
+                } else {
+                    btn.classList.add('opacity-50');
+                }
+            });
+
+            // 顯示回饋解析區
+            const feedbackBox = document.getElementById('feedback-box');
+            const feedbackIcon = document.getElementById('feedback-icon');
+            const feedbackTitle = document.getElementById('feedback-title');
+            const feedbackExp = document.getElementById('feedback-explanation');
+            const nextBtn = document.getElementById('next-question-btn');
+
+            feedbackBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'bg-rose-50', 'border-rose-300');
+
+            if (isCorrect) {
+                gameState.currentLevelScore += 10;
+                gameState.currentLevelCorrect += 1;
+                feedbackBox.classList.add('bg-emerald-50', 'border-emerald-300');
+                feedbackIcon.textContent = '🎉';
+                feedbackTitle.textContent = '太棒了，答對囉！（+10 分）';
+                feedbackTitle.className = 'font-black text-lg mb-1 text-emerald-700';
+            } else {
+                feedbackBox.classList.add('bg-rose-50', 'border-rose-300');
+                feedbackIcon.textContent = '💪';
+                feedbackTitle.textContent = `可惜答錯了！正確答案是「${q.answer}」`;
+                feedbackTitle.className = 'font-black text-lg mb-1 text-rose-700';
+            }
+
+            feedbackExp.innerHTML = `<span class="font-bold text-slate-900">【${q.answer}】</span>：${q.meaning}`;
+
+            // 最後一題更改按鈕文字
+            if (gameState.currentQuestionIdx === gameState.shuffledQuestions.length - 1) {
+                nextBtn.textContent = '查看本關成績 🏆';
+            } else {
+                nextBtn.textContent = '下一題 ➡️';
+            }
+        }
+
+        function nextQuestion() {
+            if (gameState.currentQuestionIdx < gameState.shuffledQuestions.length - 1) {
+                gameState.currentQuestionIdx += 1;
+                renderQuestion();
+            } else {
+                finishLevel();
+            }
+        }
+
+        function finishLevel() {
+            const levelId = gameState.currentLevelId;
+            // 記錄最高分與通關狀態
+            const prevBest = gameState.levelScores[levelId] || 0;
+            if (gameState.currentLevelScore > prevBest) {
+                gameState.levelScores[levelId] = gameState.currentLevelScore;
+            }
+            gameState.completedLevels[levelId] = true;
+            saveProgress();
+
+            // 更新結算畫面
+            switchScreen('level-complete-screen');
+            document.getElementById('level-correct-count').textContent = `${gameState.currentLevelCorrect} / 10`;
+            document.getElementById('level-earned-score').textContent = `${gameState.currentLevelScore} 分`;
+
+            const emojiEl = document.getElementById('level-result-emoji');
+            const titleEl = document.getElementById('level-result-title');
+            const subEl = document.getElementById('level-result-subtitle');
+
+            if (gameState.currentLevelCorrect === 10) {
+                emojiEl.textContent = '👑';
+                titleEl.textContent = '滿分過關！太神啦！';
+                subEl.textContent = '你完全掌握了這 10 個成語的用法！';
+                triggerConfetti();
+            } else if (gameState.currentLevelCorrect >= 7) {
+                emojiEl.textContent = '🌟';
+                titleEl.textContent = '表現非常優秀！';
+                subEl.textContent = '繼續保持，你已經是成語小高手了！';
+                triggerConfetti();
+            } else {
+                emojiEl.textContent = '🌱';
+                titleEl.textContent = '完成關卡挑戰！';
+                subEl.textContent = '答錯的成語多看幾次，下次一定能拿更高分！';
+            }
+
+            // 更新頂部總分
+            document.getElementById('header-score').textContent = getTotalScore();
+        }
+
+        function retryCurrentLevel() {
+            if (gameState.currentLevelId) {
+                startLevel(gameState.currentLevelId);
+            }
+        }
+
+        // ==========================================
+        // 5. 獎狀生成與慶祝特效
+        // ==========================================
+        function openCertificate() {
+            const nameInput = document.getElementById('student-name').value.trim();
+            const studentName = nameInput || "認真學習的小勇士";
+            const totalScore = getTotalScore();
+
+            document.getElementById('cert-student-name').textContent = studentName;
+            document.getElementById('cert-final-score').textContent = `${totalScore} 分`;
+
+            // 根據總分給予不同稱號
+            let rankTitle = "成語小達人";
+            if (totalScore >= 650) {
+                rankTitle = "才高八斗小博士";
+            } else if (totalScore >= 550) {
+                rankTitle = "循循善誘小大師";
+            } else if (totalScore >= 450) {
+                rankTitle = "尋根究底小狀元";
+            }
+            document.getElementById('cert-rank-title').textContent = rankTitle;
+
+            // 設定今天日期 (民國年)
+            const today = new Date();
+            const rocYear = today.getFullYear() - 1911;
+            const month = today.getMonth() + 1;
+            const day = today.getDate();
+            document.getElementById('cert-date').textContent = `中華民國 ${rocYear} 年 ${month} 月 ${day} 日`;
+
+            switchScreen('certificate-screen');
+            triggerConfetti();
+        }
+
+        function triggerConfetti() {
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 100,
+                    spread: 70,
+                    origin: { y: 0.6 }
+                });
+            }
+        }
+
+        // ==========================================
+        // 6. 畫面切換與成語寶典功能
+        // ==========================================
+        function switchScreen(screenId) {
+            const screens = ['home-screen', 'quiz-screen', 'level-complete-screen', 'certificate-screen'];
+            screens.forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function goHome() {
+            renderHomeScreen();
+            switchScreen('home-screen');
+        }
+
+        // 成語寶典列表渲染
+        let allIdiomsCache = [];
+        function renderDictionary() {
+            allIdiomsCache = [];
+            LEVELS_DATA.forEach(level => {
+                level.questions.forEach(q => {
+                    allIdiomsCache.push({
+                        idiom: q.answer,
+                        meaning: q.meaning,
+                        example: q.sentence.replace('「＿＿＿＿」', `「${q.answer}」`),
+                        levelTitle: level.title
+                    });
+                });
+            });
+            displayDictionaryItems(allIdiomsCache);
+        }
+
+        function displayDictionaryItems(items) {
+            const listEl = document.getElementById('dictionary-list');
+            if (items.length === 0) {
+                listEl.innerHTML = `<div class="text-center text-slate-400 py-8 font-bold">找不到符合的成語喔！</div>`;
+                return;
+            }
+            listEl.innerHTML = items.map(item => `
+                <div class="bg-amber-50/60 p-4 rounded-2xl border border-amber-200">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="font-black text-lg text-amber-800">${item.idiom}</span>
+                        <span class="text-xs bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full font-bold">${item.levelTitle.split('：')[0]}</span>
+                    </div>
+                    <p class="text-sm text-slate-700 mb-1"><span class="font-bold text-slate-900">解釋：</span>${item.meaning}</p>
+                    <p class="text-xs text-slate-600 bg-white p-2 rounded-lg border border-amber-100"><span class="font-bold text-sky-700">例句：</span>${item.example}</p>
+                </div>
+            `).join('');
+        }
+
+        function filterDictionary() {
+            const keyword = document.getElementById('dict-search').value.trim();
+            if (!keyword) {
+                displayDictionaryItems(allIdiomsCache);
+                return;
+            }
+            const filtered = allIdiomsCache.filter(item => 
+                item.idiom.includes(keyword) || item.meaning.includes(keyword)
+            );
+            displayDictionaryItems(filtered);
+        }
+
+        function showIdiomDictionary() {
+            document.getElementById('dictionary-modal').classList.remove('hidden');
+        }
+
+        function closeIdiomDictionary() {
+            document.getElementById('dictionary-modal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
